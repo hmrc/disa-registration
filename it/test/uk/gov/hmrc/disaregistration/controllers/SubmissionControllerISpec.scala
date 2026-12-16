@@ -20,7 +20,7 @@ import org.mongodb.scala.ObservableFuture
 import org.mongodb.scala.model.Filters
 import org.scalatestplus.mockito.MockitoSugar
 import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, equalTo, put, stubFor, urlEqualTo}
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, NOT_FOUND, OK}
+import play.api.http.Status.{INTERNAL_SERVER_ERROR, NOT_FOUND, NO_CONTENT, OK}
 import play.api.libs.json.Json
 import play.api.libs.ws.DefaultBodyWritables.writeableOf_String
 import play.api.test.Helpers.await
@@ -30,7 +30,7 @@ import uk.gov.hmrc.disaregistration.models.journeyData.EnrolmentStatus.{Active, 
 import uk.gov.hmrc.disaregistration.models.journeyData.JourneyData
 import uk.gov.hmrc.disaregistration.repositories.JourneyAnswersRepository
 import uk.gov.hmrc.disaregistration.utils.BaseIntegrationSpec
-import uk.gov.hmrc.disaregistration.utils.WiremockHelper.stubPost
+import uk.gov.hmrc.disaregistration.utils.WiremockHelper.{stubPost, stubPut}
 import uk.gov.hmrc.mongo.MongoComponent
 
 class SubmissionControllerISpec extends BaseIntegrationSpec with MockitoSugar {
@@ -71,6 +71,11 @@ class SubmissionControllerISpec extends BaseIntegrationSpec with MockitoSugar {
            | {"formBundleId": "$testFormBundleId"}
            | """.stripMargin
       stubPost(url = "/etmp/enrolment/submission", status = OK, responseBody = etmpResponse)
+      stubPut(
+        url = s"/tax-enrolments/subscriptions/$testFormBundleId/subscriber",
+        status = NO_CONTENT,
+        responseBody = ""
+      )
 
       val response = await(
         ws.url(url)
@@ -108,7 +113,7 @@ class SubmissionControllerISpec extends BaseIntegrationSpec with MockitoSugar {
       stubFor(
         put(urlEqualTo(s"/tax-enrolments/subscriptions/$testFormBundleId/subscriber"))
           .withHeader("Authorization", equalTo("Bearer mock-bearer-token"))
-          .willReturn(aResponse().withStatus(play.api.http.Status.NO_CONTENT))
+          .willReturn(aResponse().withStatus(NO_CONTENT))
       )
 
       val response = await(

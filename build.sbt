@@ -22,7 +22,10 @@ Test / classLoaderLayeringStrategy := ClassLoaderLayeringStrategy.Flat
 Test / fork := true
 
 addCommandAlias("prePrChecks", ";scalafmtCheckAll;scalafmtSbtCheck")
-addCommandAlias("precommit", ";scalafmtAll;test:scalafmtAll;it/test:scalafmtAll;coverage;test;it/test;coverageReport")
+addCommandAlias(
+  "precommit",
+  ";scalafmtAll;Test / scalafmtAll;it / Test / scalafmtAll;coverage;test;it/test;coverageReport"
+)
 
 lazy val it = project
   .enablePlugins(PlayScala)

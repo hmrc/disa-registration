@@ -92,7 +92,8 @@ class JourneyDataSpec extends JsonFormatSpec[JourneyData] {
               addressLine1 = Some("test line 1"),
               addressLine2 = Some("test line 2"),
               addressLine3 = Some("test line 3"),
-              postCode = Some("PostCode")
+              postCode = Some("PostCode"),
+              town = Some("test town")
             )
           ),
           addAnotherAddress = Some(
@@ -105,7 +106,8 @@ class JourneyDataSpec extends JsonFormatSpec[JourneyData] {
                   addressLine2 = Some(testString),
                   addressLine3 = Some(testString),
                   postCode = Some(testString),
-                  uprn = None
+                  uprn = None,
+                  town = Some("test town")
                 )
               ),
               selectedAddress = Some(SelectedCorrespondenceAddress.LookupAddress(0))
@@ -162,7 +164,7 @@ class JourneyDataSpec extends JsonFormatSpec[JourneyData] {
        |  "status": "Submitted",
        |  "businessVerification": { "businessRegistrationPassed": true, "businessVerificationPassed": true,
        |  "registeredAddress": {
-       |      "addressLine1": "test line 1",
+        |      "addressLine1": "test line 1",
        |      "addressLine2": "test line 2",
        |      "addressLine3": "test line 3",
        |      "postCode": "PostCode"
@@ -182,10 +184,11 @@ class JourneyDataSpec extends JsonFormatSpec[JourneyData] {
        |    "correspondenceAddress": {
        |      "addressLine1": "test line 1",
        |      "addressLine2": "test line 2",
-       |      "addressLine3": "test line 3",
-       |      "postCode": "PostCode"
-       |    },
-       |  "addAnotherAddress":{"postcode":"test","filter":"test","addresses":[{"addressLine1":"test","addressLine2":"test","addressLine3":"test","postCode":"test"}],"selectedAddress":{"type":"lookup","index":0}}
+        |      "addressLine3": "test line 3",
+        |      "postCode": "PostCode",
+        |      "town": "test town"
+        |    },
+         |  "addAnotherAddress":{"postcode":"test","filter":"test","addresses":[{"addressLine1":"test","addressLine2":"test","addressLine3":"test","postCode":"test","town":"test town"}],"selectedAddress":{"type":"lookup","index":0}}
        |  },
        |  "organisationEmail": {
        |    "organisationEmail": "example@example.com",
@@ -206,4 +209,49 @@ class JourneyDataSpec extends JsonFormatSpec[JourneyData] {
   )
 
   override implicit val format: Format[JourneyData] = JourneyData.format
+
+  "legacy correspondence addresses" should {
+    "retain the old address line 3 value and ignore historical country fields" in {
+      val legacy  = Json.parse(
+        """{"addressLine1":"1 Example Street","addressLine3":"London","postCode":"AB1 2CD","uprn":"123","countryCode":"GB","country":"United Kingdom"}"""
+      )
+      val address = legacy.as[CorrespondenceAddress]
+
+      address.addressLine3                            shouldBe Some("London")
+      address.town                                    shouldBe None
+      address.postCode                                shouldBe Some("AB1 2CD")
+      address.uprn                                    shouldBe Some("123")
+      (Json.toJson(address) \ "countryCode").toOption shouldBe None
+      (Json.toJson(address) \ "country").toOption     shouldBe None
+      Json.toJson(address).as[CorrespondenceAddress]  shouldBe address
+    }
+
+    "retain the old lookup line 3 value and ignore historical country fields" in {
+      val legacy  = Json.parse(
+        """{"addressLine1":"1 Example Street","addressLine3":"London","country":"United Kingdom","countryCode":"GB"}"""
+      )
+      val address = legacy.as[LookupAddress]
+
+      address.addressLine3                            shouldBe Some("London")
+      address.town                                    shouldBe None
+      (Json.toJson(address) \ "countryCode").toOption shouldBe None
+      (Json.toJson(address) \ "country").toOption     shouldBe None
+      Json.toJson(address).as[LookupAddress]          shouldBe address
+    }
+
+    "roundtrip address lines and town without reinterpreting line 3" in {
+      val json                  = Json.parse("""{"addressLine1":"1 Example Street","addressLine3":"London","town":"Exampletown"}""")
+      val lookupAddress         = json.as[LookupAddress]
+      val correspondenceAddress = json.as[CorrespondenceAddress]
+
+      lookupAddress.addressLine1                                   shouldBe Some("1 Example Street")
+      lookupAddress.addressLine3                                   shouldBe Some("London")
+      lookupAddress.town                                           shouldBe Some("Exampletown")
+      Json.toJson(lookupAddress).as[LookupAddress]                 shouldBe lookupAddress
+      correspondenceAddress.addressLine1                           shouldBe Some("1 Example Street")
+      correspondenceAddress.addressLine3                           shouldBe Some("London")
+      correspondenceAddress.town                                   shouldBe Some("Exampletown")
+      Json.toJson(correspondenceAddress).as[CorrespondenceAddress] shouldBe correspondenceAddress
+    }
+  }
 }

@@ -23,7 +23,8 @@ case class CorrespondenceAddress(
   addressLine2: Option[String],
   addressLine3: Option[String],
   postCode: Option[String],
-  uprn: Option[String] = None
+  uprn: Option[String] = None,
+  town: Option[String] = None
 )
 
 object CorrespondenceAddress {
