@@ -24,7 +24,7 @@ case class LookupAddress(
   addressLine3: Option[String] = None,
   postCode: Option[String] = None,
   uprn: Option[String] = None,
-  country: Option[String] = None
+  town: Option[String] = None
 )
 
 object LookupAddress {

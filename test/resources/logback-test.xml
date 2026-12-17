@@ -1,5 +1,9 @@
 <configuration>
-    <logger name="STDOUT" level="ERROR"/>
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%date{ISO8601} level=[%level] logger=[%logger] thread=[%thread] message=[%message]%n</pattern>
+        </encoder>
+    </appender>
     <root level="ERROR">
         <appender-ref ref="STDOUT"/>
     </root>
