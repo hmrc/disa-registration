@@ -20,9 +20,9 @@ import org.mongodb.scala.ObservableFuture
 import org.mongodb.scala.model.Filters
 import org.scalatestplus.mockito.MockitoSugar
 import com.github.tomakehurst.wiremock.client.{CountMatchingStrategy, WireMock}
-import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, equalTo, postRequestedFor, put, putRequestedFor, stubFor, urlEqualTo, verify}
+import com.github.tomakehurst.wiremock.client.WireMock.*
 import com.github.tomakehurst.wiremock.http.Fault
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, NOT_FOUND, NO_CONTENT, OK, SERVICE_UNAVAILABLE}
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.libs.ws.DefaultBodyWritables.writeableOf_String
 import play.api.test.Helpers.await
