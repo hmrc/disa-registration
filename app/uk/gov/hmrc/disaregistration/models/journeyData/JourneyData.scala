@@ -16,7 +16,7 @@
 
 package uk.gov.hmrc.disaregistration.models.journeyData
 
-import play.api.libs.json.{Format, Json, Reads, Writes}
+import play.api.libs.json.*
 import uk.gov.hmrc.disaregistration.models.journeyData.EnrolmentStatus.Active
 import uk.gov.hmrc.disaregistration.models.journeyData.certificatesofauthority.CertificatesOfAuthority
 import uk.gov.hmrc.disaregistration.models.journeyData.isaProducts.IsaProducts

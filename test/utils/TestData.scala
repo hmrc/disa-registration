@@ -19,7 +19,7 @@ package utils
 import uk.gov.hmrc.disaregistration.models.YesNoAnswer.Yes
 import uk.gov.hmrc.disaregistration.models.etmpsubmission.{EtmpSubmission, ProviderDetails}
 import uk.gov.hmrc.disaregistration.models.journeyData.orgdetails.OrganisationDetails
-import uk.gov.hmrc.disaregistration.models.journeyData.{BusinessVerification, CorrespondenceAddress, GrsCompanyType, JourneyData, RegisteredAddress}
+import uk.gov.hmrc.disaregistration.models.journeyData.*
 
 import java.util.UUID
 import scala.util.Random

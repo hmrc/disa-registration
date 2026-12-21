@@ -17,7 +17,7 @@
 package utils
 
 import org.scalatest.matchers.must.Matchers.mustBe
-import play.api.libs.json.{Format, JsValue, Json}
+import play.api.libs.json.*
 
 trait JsonFormatSpec[A] extends BaseUnitSpec {
 
