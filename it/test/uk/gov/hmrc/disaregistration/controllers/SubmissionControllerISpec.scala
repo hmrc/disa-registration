@@ -19,8 +19,10 @@ package uk.gov.hmrc.disaregistration.controllers
 import org.mongodb.scala.ObservableFuture
 import org.mongodb.scala.model.Filters
 import org.scalatestplus.mockito.MockitoSugar
-import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, equalTo, put, stubFor, urlEqualTo}
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, NOT_FOUND, NO_CONTENT, OK}
+import com.github.tomakehurst.wiremock.client.{CountMatchingStrategy, WireMock}
+import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, equalTo, postRequestedFor, put, putRequestedFor, stubFor, urlEqualTo, verify}
+import com.github.tomakehurst.wiremock.http.Fault
+import play.api.http.Status.{INTERNAL_SERVER_ERROR, NOT_FOUND, NO_CONTENT, OK, SERVICE_UNAVAILABLE}
 import play.api.libs.json.Json
 import play.api.libs.ws.DefaultBodyWritables.writeableOf_String
 import play.api.test.Helpers.await
@@ -34,6 +36,9 @@ import uk.gov.hmrc.disaregistration.utils.WiremockHelper.{stubPost, stubPut}
 import uk.gov.hmrc.mongo.MongoComponent
 
 class SubmissionControllerISpec extends BaseIntegrationSpec with MockitoSugar {
+
+  // ScalaTest Matchers also defines exactly, so this one-argument overload delegates to WireMock
+  private def exactly(times: Int): CountMatchingStrategy = WireMock.exactly(times)
 
   private val databaseName: String                    = "disa-registration-submission-test"
   private lazy val mongoUri: String                   = s"mongodb://127.0.0.1:27017/$databaseName"
@@ -155,6 +160,7 @@ class SubmissionControllerISpec extends BaseIntegrationSpec with MockitoSugar {
         formBundleId = Some(testFormBundleId),
         status = Submitted,
         businessVerification = Some(businessVerification),
+        organisationDetails = Some(organisationDetails),
         thirdPartyOrganisations = None
       )
 
@@ -186,6 +192,7 @@ class SubmissionControllerISpec extends BaseIntegrationSpec with MockitoSugar {
         enrolmentId = testEnrolmentId,
         formBundleId = None,
         status = Active,
+        businessVerification = Some(businessVerification),
         organisationDetails = Some(organisationDetails),
         thirdPartyOrganisations = None
       )
@@ -207,10 +214,222 @@ class SubmissionControllerISpec extends BaseIntegrationSpec with MockitoSugar {
       response.status        shouldBe INTERNAL_SERVER_ERROR
       response.body.toString shouldBe "There has been an issue processing your request"
 
+      verify(exactly(1), postRequestedFor(urlEqualTo("/etmp/enrolment/submission")))
+
       val stored = await(repo.collection.find(Filters.eq("groupId", testGroupId)).toFuture())
       stored.size              shouldBe 1
       stored.head.status       shouldBe Active
       stored.head.formBundleId shouldBe None
+    }
+
+    "return 500 when ETMP returns a server error response" in {
+      val jd = JourneyData(
+        groupId = testGroupId,
+        enrolmentId = testEnrolmentId,
+        formBundleId = None,
+        status = Active,
+        businessVerification = Some(businessVerification),
+        organisationDetails = Some(organisationDetails),
+        thirdPartyOrganisations = None
+      )
+
+      await(repo.collection.insertOne(jd).toFuture())
+
+      stubPost(
+        url = "/etmp/enrolment/submission",
+        status = SERVICE_UNAVAILABLE,
+        responseBody = """{"code":"SERVICE_UNAVAILABLE","message":"Service unavailable"}"""
+      )
+
+      val response = await(
+        ws.url(url)
+          .withHttpHeaders(testHeaders: _*)
+          .post("")
+      )
+
+      response.status        shouldBe INTERNAL_SERVER_ERROR
+      response.body.toString shouldBe "There has been an issue processing your request"
+
+      verify(exactly(1), postRequestedFor(urlEqualTo("/etmp/enrolment/submission")))
+
+      val stored = await(repo.collection.find(Filters.eq("groupId", testGroupId)).toFuture())
+      stored.size              shouldBe 1
+      stored.head.status       shouldBe Active
+      stored.head.formBundleId shouldBe None
+    }
+
+    "return 500 when ETMP returns 200 with an invalid response body" in {
+      val jd = JourneyData(
+        groupId = testGroupId,
+        enrolmentId = testEnrolmentId,
+        formBundleId = None,
+        status = Active,
+        businessVerification = Some(businessVerification),
+        organisationDetails = Some(organisationDetails),
+        thirdPartyOrganisations = None
+      )
+
+      await(repo.collection.insertOne(jd).toFuture())
+
+      stubPost(url = "/etmp/enrolment/submission", status = OK, responseBody = """{"unexpected":"field"}""")
+
+      val response = await(
+        ws.url(url)
+          .withHttpHeaders(testHeaders: _*)
+          .post("")
+      )
+
+      response.status        shouldBe INTERNAL_SERVER_ERROR
+      response.body.toString shouldBe "There has been an issue processing your request"
+
+      verify(
+        exactly(0),
+        putRequestedFor(urlEqualTo(s"/tax-enrolments/subscriptions/$testFormBundleId/subscriber"))
+      )
+
+      val stored = await(repo.collection.find(Filters.eq("groupId", testGroupId)).toFuture())
+      stored.size              shouldBe 1
+      stored.head.status       shouldBe Active
+      stored.head.formBundleId shouldBe None
+    }
+
+    "return 500 and not call ETMP when journey data is missing organisationDetails" in {
+      val jd = JourneyData(
+        groupId = testGroupId,
+        enrolmentId = testEnrolmentId,
+        formBundleId = None,
+        status = Active,
+        businessVerification = Some(businessVerification),
+        thirdPartyOrganisations = None
+      )
+
+      await(repo.collection.insertOne(jd).toFuture())
+
+      val response = await(
+        ws.url(url)
+          .withHttpHeaders(testHeaders: _*)
+          .post("")
+      )
+
+      response.status        shouldBe INTERNAL_SERVER_ERROR
+      response.body.toString shouldBe "There has been an issue processing your request"
+
+      verify(exactly(0), postRequestedFor(urlEqualTo("/etmp/enrolment/submission")))
+
+      val stored = await(repo.collection.find(Filters.eq("groupId", testGroupId)).toFuture())
+      stored.size              shouldBe 1
+      stored.head.status       shouldBe Active
+      stored.head.formBundleId shouldBe None
+    }
+
+    "return 500 and not call ETMP when journey data is missing businessPartnerId" in {
+      val jd = JourneyData(
+        groupId = testGroupId,
+        enrolmentId = testEnrolmentId,
+        formBundleId = None,
+        status = Active,
+        businessVerification = Some(businessVerification.copy(businessPartnerId = None)),
+        organisationDetails = Some(organisationDetails),
+        thirdPartyOrganisations = None
+      )
+
+      await(repo.collection.insertOne(jd).toFuture())
+
+      val response = await(
+        ws.url(url)
+          .withHttpHeaders(testHeaders: _*)
+          .post("")
+      )
+
+      response.status        shouldBe INTERNAL_SERVER_ERROR
+      response.body.toString shouldBe "There has been an issue processing your request"
+
+      verify(exactly(0), postRequestedFor(urlEqualTo("/etmp/enrolment/submission")))
+
+      val stored = await(repo.collection.find(Filters.eq("groupId", testGroupId)).toFuture())
+      stored.size              shouldBe 1
+      stored.head.status       shouldBe Active
+      stored.head.formBundleId shouldBe None
+    }
+
+    "return 200 and mark journey as Submitted when Tax Enrolments returns an error response" in {
+      val jd = JourneyData(
+        groupId = testGroupId,
+        enrolmentId = testEnrolmentId,
+        formBundleId = None,
+        status = Active,
+        businessVerification = Some(businessVerification),
+        organisationDetails = Some(organisationDetails),
+        thirdPartyOrganisations = None
+      )
+
+      await(repo.collection.insertOne(jd).toFuture())
+
+      val etmpResponse = s"""
+                            | {"formBundleId": "$testFormBundleId"}
+                            | """.stripMargin
+      stubPost(url = "/etmp/enrolment/submission", status = OK, responseBody = etmpResponse)
+      stubPut(
+        url = s"/tax-enrolments/subscriptions/$testFormBundleId/subscriber",
+        status = INTERNAL_SERVER_ERROR,
+        responseBody = ""
+      )
+
+      val response = await(
+        ws.url(url)
+          .withHttpHeaders(testHeaders: _*)
+          .post("")
+      )
+
+      response.status shouldBe OK
+      response.json   shouldBe Json.toJson(EnrolmentSubmissionResponse(testFormBundleId))
+
+      verify(
+        exactly(1),
+        putRequestedFor(urlEqualTo(s"/tax-enrolments/subscriptions/$testFormBundleId/subscriber"))
+      )
+
+      val stored = await(repo.collection.find(Filters.eq("groupId", testGroupId)).toFuture())
+      stored.size              shouldBe 1
+      stored.head.status       shouldBe Submitted
+      stored.head.formBundleId shouldBe Some(testFormBundleId)
+    }
+
+    "return 200 and mark journey as Submitted when the Tax Enrolments call fails with a connection error" in {
+      val jd = JourneyData(
+        groupId = testGroupId,
+        enrolmentId = testEnrolmentId,
+        formBundleId = None,
+        status = Active,
+        businessVerification = Some(businessVerification),
+        organisationDetails = Some(organisationDetails),
+        thirdPartyOrganisations = None
+      )
+
+      await(repo.collection.insertOne(jd).toFuture())
+
+      val etmpResponse = s"""
+                            | {"formBundleId": "$testFormBundleId"}
+                            | """.stripMargin
+      stubPost(url = "/etmp/enrolment/submission", status = OK, responseBody = etmpResponse)
+      stubFor(
+        put(urlEqualTo(s"/tax-enrolments/subscriptions/$testFormBundleId/subscriber"))
+          .willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER))
+      )
+
+      val response = await(
+        ws.url(url)
+          .withHttpHeaders(testHeaders: _*)
+          .post("")
+      )
+
+      response.status shouldBe OK
+      response.json   shouldBe Json.toJson(EnrolmentSubmissionResponse(testFormBundleId))
+
+      val stored = await(repo.collection.find(Filters.eq("groupId", testGroupId)).toFuture())
+      stored.size              shouldBe 1
+      stored.head.status       shouldBe Submitted
+      stored.head.formBundleId shouldBe Some(testFormBundleId)
     }
   }
 }
