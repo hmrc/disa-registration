@@ -37,7 +37,6 @@ import uk.gov.hmrc.mongo.MongoComponent
 
 class SubmissionControllerISpec extends BaseIntegrationSpec with MockitoSugar {
 
-  // ScalaTest Matchers also defines exactly, so this one-argument overload delegates to WireMock
   private def exactly(times: Int): CountMatchingStrategy = WireMock.exactly(times)
 
   private val databaseName: String                    = "disa-registration-submission-test"
