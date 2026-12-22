@@ -30,6 +30,7 @@ import uk.gov.hmrc.disaregistration.repositories.JourneyAnswersRepository
 import uk.gov.hmrc.disaregistration.utils.BaseIntegrationSpec
 import uk.gov.hmrc.mongo.MongoComponent
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
+import play.api.libs.ws.DefaultBodyWritables.writeableOf_String
 
 class JourneyAnswersControllerISpec extends BaseIntegrationSpec {
 
@@ -177,6 +178,30 @@ class JourneyAnswersControllerISpec extends BaseIntegrationSpec {
         body = body
       ).status
       result shouldBe NOT_FOUND
+    }
+
+    "return 400 BadRequest when the request body is not valid JSON" in {
+      getOrCreateJourneyDataRequest()
+      stubAuth()
+
+      val result = await(
+        ws.url(s"http://localhost:$port/disa-registration/store/$testGroupId/organisationDetails")
+          .withHttpHeaders(testHeaders :+ ("Content-Type" -> "application/json"): _*)
+          .post("{not-valid-json")
+      )
+
+      result.status shouldBe BAD_REQUEST
+    }
+
+    "return 401 Unauthorized for an unauthorised request" in {
+      stubAuthFail()
+
+      val result = await(
+        ws.url(s"http://localhost:$port/disa-registration/store/$testGroupId/organisationDetails")
+          .post(body)
+      )
+
+      result.status shouldBe UNAUTHORIZED
     }
   }
 

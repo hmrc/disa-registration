@@ -16,7 +16,7 @@
 
 package repositories
 
-import org.mongodb.scala.{ClientSession, ObservableFuture, SingleObservableFuture}
+import org.mongodb.scala.*
 import org.mongodb.scala.model.Filters
 import play.api.test.Helpers.await
 import uk.gov.hmrc.disaregistration.models.YesNoAnswer
@@ -31,7 +31,7 @@ import uk.gov.hmrc.disaregistration.repositories.JourneyAnswersRepository
 import uk.gov.hmrc.mongo.MongoComponent
 import utils.BaseUnitSpec
 
-import java.time.{Clock, Instant, ZoneOffset}
+import java.time.*
 
 class JourneyAnswersRepositorySpec extends BaseUnitSpec {
 

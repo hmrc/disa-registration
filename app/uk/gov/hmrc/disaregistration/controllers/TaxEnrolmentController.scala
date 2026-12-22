@@ -18,7 +18,7 @@ package uk.gov.hmrc.disaregistration.controllers
 
 import play.api.Logging
 import play.api.libs.json.JsError
-import play.api.mvc.{Action, AnyContent, ControllerComponents}
+import play.api.mvc.*
 import uk.gov.hmrc.disaregistration.models.taxenrolments.TaxEnrolmentCallback
 import uk.gov.hmrc.disaregistration.models.taxenrolments.TaxEnrolmentCallbackState._
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController

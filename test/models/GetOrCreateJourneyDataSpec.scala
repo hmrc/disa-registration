@@ -16,7 +16,7 @@
 
 package models
 
-import play.api.libs.json.{Format, JsValue, Json}
+import play.api.libs.json.*
 import uk.gov.hmrc.disaregistration.models.GetOrCreateJourneyData
 import utils.JsonFormatSpec
 

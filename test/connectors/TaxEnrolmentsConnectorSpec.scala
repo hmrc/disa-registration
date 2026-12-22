@@ -21,7 +21,7 @@ import org.mockito.Mockito.when
 import org.scalatest.matchers.must.Matchers.mustBe
 import play.api.http.Status.NO_CONTENT
 import uk.gov.hmrc.disaregistration.models.taxenrolments.TaxEnrolmentSubscriberRequest
-import uk.gov.hmrc.http.{HttpResponse, StringContextOps, UpstreamErrorResponse}
+import uk.gov.hmrc.http.*
 import utils.BaseUnitSpec
 
 import scala.concurrent.Future

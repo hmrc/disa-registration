@@ -17,13 +17,13 @@
 package service
 
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{verify, verifyNoInteractions, when}
+import org.mockito.Mockito.*
 import org.mongodb.scala.{ClientSession, SingleObservableFuture}
 import play.api.test.Helpers.await
 import uk.gov.hmrc.disaregistration.models.EnrolmentSubmissionResponse
 import uk.gov.hmrc.disaregistration.models.taxenrolments.TaxEnrolmentSubscriberRequest
 import uk.gov.hmrc.disaregistration.service.SubmissionService
-import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, UpstreamErrorResponse}
+import uk.gov.hmrc.http.*
 import utils.BaseUnitSpec
 
 import scala.concurrent.{ExecutionContext, Future}

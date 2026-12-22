@@ -16,17 +16,17 @@
 
 package models
 
-import play.api.libs.json.{Format, JsValue, Json}
+import play.api.libs.json.*
 import uk.gov.hmrc.disaregistration.models.YesNoAnswer
 import uk.gov.hmrc.disaregistration.models.journeyData.EnrolmentStatus.Active
 import uk.gov.hmrc.disaregistration.models.journeyData._
 import uk.gov.hmrc.disaregistration.models.journeyData.certificatesofauthority.CertificatesOfAuthorityYesNo.Yes
 import uk.gov.hmrc.disaregistration.models.journeyData.certificatesofauthority.FcaArticles.Article14
 import uk.gov.hmrc.disaregistration.models.journeyData.certificatesofauthority.{CertificatesOfAuthority, FinancialOrganisation}
-import uk.gov.hmrc.disaregistration.models.journeyData.isaProducts.{InnovativeFinancialProduct, IsaProduct, IsaProducts}
+import uk.gov.hmrc.disaregistration.models.journeyData.isaProducts.*
 import uk.gov.hmrc.disaregistration.models.journeyData.liaisonofficers.LiaisonOfficerCommunication.ByEmail
 import uk.gov.hmrc.disaregistration.models.journeyData.liaisonofficers.{LiaisonOfficer, LiaisonOfficers}
-import uk.gov.hmrc.disaregistration.models.journeyData.orgdetails.{AddAnotherAddress, LookupAddress, OrganisationDetails, SelectedCorrespondenceAddress}
+import uk.gov.hmrc.disaregistration.models.journeyData.orgdetails.*
 import uk.gov.hmrc.disaregistration.models.journeyData.signatories.{Signatories, Signatory}
 import uk.gov.hmrc.disaregistration.models.journeyData.thirdparty.{ThirdParty, ThirdPartyOrganisations}
 import utils.JsonFormatSpec

@@ -16,7 +16,7 @@
 
 package models
 
-import play.api.libs.json.{JsError, JsString, Json}
+import play.api.libs.json.*
 import uk.gov.hmrc.disaregistration.models.taxenrolments.TaxEnrolmentCallbackState
 import uk.gov.hmrc.disaregistration.models.taxenrolments.TaxEnrolmentCallbackState._
 import utils.BaseUnitSpec
